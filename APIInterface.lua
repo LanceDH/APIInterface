@@ -1041,11 +1041,18 @@ function _M.APII_TextBlockMixin:OnHyperlinkClick(...)
 end
 
 do
-	local TOOLTIP_POSITION_OFFSET = 4;
+	local HYPERLINK_TOOLTIP_OFFSET = CreateVector2D(20, 4);
 
-	local function AddAlternatingDoubleLineToTooltip(index, leftText, rightText)
-		local col = index % 2 == 0 and APII_LIGHT_GRAY or WHITE_FONT_COLOR;
-		GameTooltip_AddColoredDoubleLine(GameTooltip, leftText, rightText, col, col);
+	local function AddAlternatingDoubleLineToTooltip(index, leftText, rightText, flipColor)
+		local isOdd = index % 2 == 0
+		local leftCol = isOdd and PASSIVE_SPELL_FONT_COLOR or NORMAL_FONT_COLOR;
+		local rightCol = isOdd and APII_LIGHT_GRAY or WHITE_FONT_COLOR;
+		if (flipColor) then
+			local t = leftCol;
+			leftCol = rightCol;
+			rightCol = t;
+		end
+		GameTooltip_AddColoredDoubleLine(GameTooltip, leftText, rightText, leftCol, rightCol);
 	end
 
 	function _M.APII_TextBlockMixin:OnHyperlinkEnter(link)
@@ -1056,7 +1063,7 @@ do
 		if (not apiInfo) then return; end
 
 		if (apiInfo.TooltipFunction) then
-			GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", TOOLTIP_POSITION_OFFSET, TOOLTIP_POSITION_OFFSET);
+			GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", HYPERLINK_TOOLTIP_OFFSET.x, HYPERLINK_TOOLTIP_OFFSET.y);
 			apiInfo:TooltipFunction(GameTooltip, payload);
 			GameTooltip:Show();
 		else
@@ -1068,7 +1075,7 @@ do
 					if (index <= #apiInfo.Fields) then
 						local field = apiInfo.Fields[index];
 						if (field.Documentation and #field.Documentation > 0) then
-							GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", TOOLTIP_POSITION_OFFSET, TOOLTIP_POSITION_OFFSET);
+							GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", HYPERLINK_TOOLTIP_OFFSET.x, HYPERLINK_TOOLTIP_OFFSET.y);
 							local title = string.format("|cff%sEnum.%s.%s|r", apiInfo:GetLinkHexColor(), apiInfo:GetName(), field:GetName())
 							GameTooltip_SetTitle(GameTooltip, title, nil, false);
 							for k, doc in ipairs(field.Documentation) do
@@ -1078,16 +1085,17 @@ do
 						end
 					end
 				else
-					GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", TOOLTIP_POSITION_OFFSET, TOOLTIP_POSITION_OFFSET);
+					GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", HYPERLINK_TOOLTIP_OFFSET.x, HYPERLINK_TOOLTIP_OFFSET.y);
 					GameTooltip_SetTitle(GameTooltip, apiLink, nil, false);
+					local flipColor = true;
 					for k, field in ipairs(apiInfo.Fields) do
-						AddAlternatingDoubleLineToTooltip(k, field:GetLuaType(), field.Name);
+						AddAlternatingDoubleLineToTooltip(k, field:GetLuaType(), field.Name, flipColor);
 					end
 
 					GameTooltip:Show();
 				end
 			elseif (prettyType == "structure") then
-				GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", TOOLTIP_POSITION_OFFSET, TOOLTIP_POSITION_OFFSET);
+				GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", HYPERLINK_TOOLTIP_OFFSET.x, HYPERLINK_TOOLTIP_OFFSET.y);
 				GameTooltip_SetTitle(GameTooltip, apiLink, nil, false);
 				for k, field in ipairs(apiInfo.Fields) do
 					local type = field.Type;
