@@ -9,7 +9,7 @@
 	
 	<Script file="APIInterface.lua"/>
 
-	<Button name="APII_SystemButtonTemplate" flattenRenderLayers="true" virtual="true">
+	<Button name="APII_SystemButtonTemplate" flattenRenderLayers="true" passThroughButtons="Button4,Button5" virtual="true">
 		<Mixins>
 			<Mixin key="mixins.APII_SystemButtonMixin" source="local"/>
 		</Mixins>
@@ -77,7 +77,7 @@
 				</Scripts>
 			</SimpleHTML>
 
-			<EditBox parentKey="EditBox" autoFocus="false" multiLine="true" hidden="false">
+			<EditBox parentKey="EditBox" autoFocus="false" multiLine="true" passThroughButtons="Button4,Button5" hidden="false">
 				<Mixins>
 					<Mixin key="mixins.APII_EditBoxMixin" source="local"/>
 				</Mixins>
@@ -222,7 +222,7 @@
 			<KeyValue key="expand" value="false" type="boolean"/>
 		</KeyValues>
 		<Frames>
-			<Button parentKey="TitleButton">
+			<Button parentKey="TitleButton" passThroughButtons="Button4,Button5">
 				<Size y="30" />
 				<Anchors>
 					<Anchor point="TOP" />
@@ -597,13 +597,11 @@
 		</Frames>
 		
 		<Scripts>
-			<OnSizeChanged method="OnSizeChanged"/>
 			<OnLoad method="OnLoad"/>
 			<OnUpdate method="OnUpdate"/>
 			<OnShow method="OnShow"/>
-			<OnHide>
-				PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE);
-			</OnHide>
+			<OnHide method="OnHide"/>
+			<OnMouseDown method="OnMouseDown"/>
 		</Scripts>
 	</Frame>
  </Ui>

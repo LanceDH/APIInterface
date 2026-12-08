@@ -47,6 +47,7 @@ local DOCUMENTATION_TO_COLOR_RED = {
 local APII_COMMENT_COLOR = LIGHTGRAY_FONT_COLOR;
 local APII_SYSTEM_SOURCE_COLOR = LIGHTGRAY_FONT_COLOR;
 local APII_NO_PUBLIC_COLOR = CreateColor(1, .2, .2);
+local APII_LIGHT_GRAY = CreateColor(.7, .7, .7);
 local APII_MIXIN_COLOR = BATTLENET_FONT_COLOR;
 local APII_NAMESPACE_COLOR = DISABLED_FONT_COLOR;
 local APII_VARIABLE_FIELD_COLOR = LIGHTYELLOW_FONT_COLOR;
@@ -1039,32 +1040,64 @@ function _M.APII_TextBlockMixin:OnHyperlinkClick(...)
 	self:GetParent():OnHyperlinkClick(...);
 end
 
-function _M.APII_TextBlockMixin:OnHyperlinkEnter(link)
-	SetCursorByMode(Enum.Cursormode.CastCursor);
+do
+	local TOOLTIP_POSITION_OFFSET = 4;
 
-	local apiType, name, system, payload = link:match("api:(%w+):(%w+):?(%w*):?(%d*)");
-	local apiInfo = APIDocumentation:FindAPIByName(apiType, name, system);
-	if (not apiInfo) then return; end
+	local function AddAlternatingDoubleLineToTooltip(index, leftText, rightText)
+		local col = index % 2 == 0 and APII_LIGHT_GRAY or WHITE_FONT_COLOR;
+		GameTooltip_AddColoredDoubleLine(GameTooltip, leftText, rightText, col, col);
+	end
 
-	if (apiInfo.TooltipFunction) then
-		GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", 4, 4);
-		apiInfo:TooltipFunction(GameTooltip, payload);
-		GameTooltip:Show();
-	else
-		local prettyType = apiInfo:GetPrettyType();
-		if (prettyType == "enumeration" and tonumber(payload)) then
-			local index = tonumber(payload);
-			if (index and index <= #apiInfo.Fields) then
-				local field = apiInfo.Fields[index];
-				if (field.Documentation and #field.Documentation > 0) then
-					GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", 4, 4);
-					local title = string.format("|cff%sEnum.%s.%s|r", apiInfo:GetLinkHexColor(), apiInfo:GetName(), field:GetName())
-					GameTooltip_SetTitle(GameTooltip, title, nil, false);
-					for k, doc in ipairs(field.Documentation) do
-						GameTooltip_AddColoredLine(GameTooltip, doc, WHITE_FONT_COLOR);
+	function _M.APII_TextBlockMixin:OnHyperlinkEnter(link)
+		SetCursorByMode(Enum.Cursormode.CastCursor);
+
+		local apiType, name, system, payload = link:match("api:(%w+):(%w+):?(%w*):?(%d*)");
+		local apiInfo = APIDocumentation:FindAPIByName(apiType, name, system);
+		if (not apiInfo) then return; end
+
+		if (apiInfo.TooltipFunction) then
+			GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", TOOLTIP_POSITION_OFFSET, TOOLTIP_POSITION_OFFSET);
+			apiInfo:TooltipFunction(GameTooltip, payload);
+			GameTooltip:Show();
+		else
+			local apiLink = apiInfo:GenerateAPILink();
+			local prettyType = apiInfo:GetPrettyType();
+			if (prettyType == "enumeration") then
+				local index = tonumber(payload);
+				if (index) then
+					if (index <= #apiInfo.Fields) then
+						local field = apiInfo.Fields[index];
+						if (field.Documentation and #field.Documentation > 0) then
+							GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", TOOLTIP_POSITION_OFFSET, TOOLTIP_POSITION_OFFSET);
+							local title = string.format("|cff%sEnum.%s.%s|r", apiInfo:GetLinkHexColor(), apiInfo:GetName(), field:GetName())
+							GameTooltip_SetTitle(GameTooltip, title, nil, false);
+							for k, doc in ipairs(field.Documentation) do
+								GameTooltip_AddColoredLine(GameTooltip, doc, WHITE_FONT_COLOR);
+							end
+							GameTooltip:Show();
+						end
 					end
+				else
+					GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", TOOLTIP_POSITION_OFFSET, TOOLTIP_POSITION_OFFSET);
+					GameTooltip_SetTitle(GameTooltip, apiLink, nil, false);
+					for k, field in ipairs(apiInfo.Fields) do
+						AddAlternatingDoubleLineToTooltip(k, field:GetLuaType(), field.Name);
+					end
+
 					GameTooltip:Show();
 				end
+			elseif (prettyType == "structure") then
+				GameTooltip:SetOwner(self, "ANCHOR_CURSOR_RIGHT", TOOLTIP_POSITION_OFFSET, TOOLTIP_POSITION_OFFSET);
+				GameTooltip_SetTitle(GameTooltip, apiLink, nil, false);
+				for k, field in ipairs(apiInfo.Fields) do
+					local type = field.Type;
+					if (field.Nilable) then
+						type = type .. "?";
+					end
+					AddAlternatingDoubleLineToTooltip(k, field.Name, type);
+				end
+
+				GameTooltip:Show();
 			end
 		end
 	end
@@ -2020,7 +2053,16 @@ function _M.APII_CoreMixin:GetHighlightToggleButton()
 	return self.TopBar.HighlightToggleButton;
 end
 
-function _M.APII_CoreMixin:OnSizeChanged()
+function _M.APII_CoreMixin:OnHide()
+	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE);
+end
+
+function _M.APII_CoreMixin:OnMouseDown(button)
+	if (button == "Button4") then
+		self:StepHistory(-1);
+	elseif (button == "Button5") then
+		self:StepHistory(1);
+	end
 end
 
 function _M.APII_CoreMixin:OnDragStop()
@@ -2343,6 +2385,9 @@ function _M.APII_CoreMixin:OnLoad()
 			SearchBoxTemplate_ClearText(systemSearch);
 			local contentSearch = self:GetSystemContentSearch();
 			SearchBoxTemplate_ClearText(contentSearch);
+
+			self:UpdateSystemContent();
+			self:UpdateSystemsList();
 
 			if (apiInfo) then
 				local systemToOpen = nil;
